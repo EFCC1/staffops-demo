@@ -5,7 +5,7 @@
   "scripts": {
     "dev": "next dev",
     "build": "next build",
-    "start": "next start",
+    "postbuild": "node scripts/fix-export.mjs",
     "lint": "eslint"
   },
   "dependencies": {

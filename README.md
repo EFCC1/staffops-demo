@@ -33,6 +33,7 @@ Actions (approve, remind, mark paid, run, retry) update the whole dashboard stra
 - [shadcn/ui](https://ui.shadcn.com) components, with charts built on [Recharts](https://recharts.org)
 - [Lucide](https://lucide.dev) icons
 - No database, login, API keys or backend. Everything runs from local sample data.
+- Built as a static export (`output: "export"`) and hosted on Netlify. Settings are in `netlify.toml`.
 
 ## Run it locally
 
@@ -48,8 +49,7 @@ Then open http://localhost:3000.
 Other commands:
 
 ```bash
-npm run build                     # production build
-npm run start                     # serve the production build
+npm run build                     # static build into the out/ folder (what Netlify publishes)
 npm run lint                      # check the code
 npx tsx scripts/check-data.ts     # check the sample data adds up
 npx tsx scripts/generate-data.ts  # regenerate the sample data (same output every time)
