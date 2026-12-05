@@ -1,112 +1,110 @@
 /**
- * Checks that the sample data is consistent. Run with:  npx tsx scripts/check-data.ts
- * Exits with code 1 if any check fails.
+ * Checks that the money and hours in the database add up. Run with:  npm run check-data
+ * Reads with the secret key (from .env.local). Exits with code 1 if any check fails.
+ *
+ * Money is compared in whole pence (integers), never as floating-point pounds.
  */
-import { staff } from "../src/data/staff";
-import { clients } from "../src/data/clients";
-import { timesheets } from "../src/data/timesheets";
-import { invoices } from "../src/data/invoices";
-import { automations } from "../src/data/automations";
-import { automationRuns } from "../src/data/automationRuns";
-import { activity } from "../src/data/activity";
-import { BILLING_MONTHS, CURRENT_WEEK, DAY_KEYS, TODAY_DATETIME, TODAY_ISO } from "../src/lib/constants";
-import { isOnOrBefore, weekdayIndex } from "../src/lib/dates";
-import { daysLate, failingAutomations, needsAttention, underUtilised, type DataState } from "../src/lib/metrics";
+import { scriptAdminClient } from "./lib/admin-client";
 
-let failures = 0;
+const db = scriptAdminClient();
 let passes = 0;
+let failures = 0;
+
 function check(condition: boolean, message: string) {
-  if (condition) {
-    passes++;
-  } else {
+  if (condition) passes++;
+  else {
     failures++;
     console.error(`FAIL  ${message}`);
   }
 }
-const close = (a: number, b: number) => Math.abs(a - b) < 0.005;
 
-const staffIds = new Set(staff.map((s) => s.id));
-const clientIds = new Set(clients.map((c) => c.id));
-const automationIds = new Set(automations.map((a) => a.id));
+/** "123.45" or 123.45 -> 12345 pence. */
+const pence = (value: number | string | null | undefined) => Math.round(Number(value ?? 0) * 100);
+/** Hours to hundredths, as integers. */
+const hundredths = pence;
 
-// 1. Counts from the brief
-check(staff.length === 18, "18 staff");
-check(clients.length === 8, "8 clients");
-const roleCount = (r: string) => staff.filter((s) => s.role === r).length;
-check(roleCount("Software Developer") === 5 && roleCount("Bookkeeper") === 4 && roleCount("Accountant") === 3 && roleCount("Virtual Assistant") === 6, "role mix 5/4/3/6");
-const statusCount = (s: string) => staff.filter((x) => x.status === s).length;
-check(statusCount("Active") === 14 && statusCount("Onboarding") === 2 && statusCount("On leave") === 1 && statusCount("Bench") === 1, "status mix 14/2/1/1");
-check(automations.length === 6, "6 automations");
-
-// 2. References exist
-for (const s of staff) check(s.clientId === null || clientIds.has(s.clientId), `staff ${s.id} client exists`);
-for (const t of timesheets) {
-  check(staffIds.has(t.staffId), `timesheet ${t.id} staff exists`);
-  check(clientIds.has(t.clientId), `timesheet ${t.id} client exists`);
-  check(staff.find((s) => s.id === t.staffId)?.clientId === t.clientId, `timesheet ${t.id} client matches staff placement`);
-}
-for (const i of invoices) check(clientIds.has(i.clientId), `invoice ${i.id} client exists`);
-for (const r of automationRuns) check(automationIds.has(r.automationId), `run ${r.id} automation exists`);
-
-// 3. Weeks start on Monday, totals add up, bill rate above pay rate
-for (const t of timesheets) {
-  check(weekdayIndex(t.weekStart) === 0, `timesheet ${t.id} week starts Monday`);
-  const total = DAY_KEYS.reduce((s, k) => s + t.hours[k], 0);
-  check(close(total, t.totalHours), `timesheet ${t.id} total matches days`);
-  if (t.weekStart !== CURRENT_WEEK) check(t.status === "Approved", `past timesheet ${t.id} is approved`);
-}
-for (const s of staff) {
-  if (!s.clientId) continue;
-  const c = clients.find((x) => x.id === s.clientId)!;
-  check(c.billRatePerHour > s.payRatePerHour, `${s.name}: bill rate above pay rate`);
-}
-for (const m of BILLING_MONTHS) for (const w of m.weeks) check(weekdayIndex(w) === 0, `billing week ${w} starts Monday`);
-
-// 4. Invoices match approved timesheets x bill rate
-for (const i of invoices) {
-  const month = BILLING_MONTHS.find((m) => m.weeks[0] === i.periodStart);
-  check(!!month, `invoice ${i.invoiceNumber} matches a billing month`);
-  if (!month) continue;
-  const rows = timesheets.filter((t) => t.clientId === i.clientId && month.weeks.includes(t.weekStart) && t.status === "Approved");
-  const hours = rows.reduce((s, t) => s + t.totalHours, 0);
-  const rate = clients.find((c) => c.id === i.clientId)!.billRatePerHour;
-  check(close(hours, i.hours), `invoice ${i.invoiceNumber} hours ${i.hours} = approved ${hours}`);
-  check(close(Math.round(hours * rate * 100) / 100, i.amount), `invoice ${i.invoiceNumber} amount = hours x rate`);
-  if (i.status === "Overdue") check(!isOnOrBefore(TODAY_ISO, i.dueDate), `invoice ${i.invoiceNumber} overdue is past due`);
-  if (i.status === "Sent") check(isOnOrBefore(TODAY_ISO, i.dueDate), `invoice ${i.invoiceNumber} sent is not yet due`);
-  if (i.status === "Paid") check(!!i.paidDate, `invoice ${i.invoiceNumber} paid has a paid date`);
+async function readAll<T>(table: string, columns: string): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await db.from(table as never).select(columns).order("id").range(from, from + 999);
+    if (error) throw new Error(`${table}: ${error.message}`);
+    rows.push(...((data ?? []) as T[]));
+    if (!data || data.length < 1000) return rows;
+  }
 }
 
-// 5. No dates after TODAY (due dates are allowed in the future)
-const notFuture = (iso: string | null, label: string) => {
-  if (iso) check(isOnOrBefore(iso, iso.length === 10 ? TODAY_ISO : TODAY_DATETIME), `${label} (${iso}) is not after TODAY`);
-};
-staff.forEach((s) => notFuture(s.startDate, `staff ${s.id} start`));
-clients.forEach((c) => notFuture(c.startDate, `client ${c.id} start`));
-timesheets.forEach((t) => {
-  notFuture(t.weekStart, `timesheet ${t.id} week`);
-  notFuture(t.submittedAt, `timesheet ${t.id} submitted`);
-  notFuture(t.approvedAt, `timesheet ${t.id} approved`);
+interface InvoiceRow { id: string; invoice_number: string; status: string; subtotal: string; vat_rate: string; vat_amount: string; total: string; amount_paid: string }
+interface LineRow { id: string; invoice_id: string; line_type: string; hours: string | null; amount: string }
+interface PaymentRow { id: string; invoice_id: string; amount: string }
+interface ReversalRow { id: string; payment_id: string; amount: string }
+interface TimesheetRow { id: string; week_start: string; total_hours: string }
+interface EntryRow { id: string; timesheet_id: string; work_date: string; hours: string; invoice_line_id: string | null }
+
+async function main() {
+  const [invoices, lines, payments, reversals, timesheets, entries] = await Promise.all([
+    readAll<InvoiceRow>("invoices", "id, invoice_number, status, subtotal, vat_rate, vat_amount, total, amount_paid"),
+    readAll<LineRow>("invoice_lines", "id, invoice_id, line_type, hours, amount"),
+    readAll<PaymentRow>("payments", "id, invoice_id, amount"),
+    readAll<ReversalRow>("payment_reversals", "id, payment_id, amount"),
+    readAll<TimesheetRow>("timesheets", "id, week_start, total_hours"),
+    readAll<EntryRow>("timesheet_entries", "id, timesheet_id, work_date, hours, invoice_line_id"),
+  ]);
+
+  // 1. Invoice totals equal the sum of their lines (plus VAT).
+  for (const inv of invoices) {
+    const linePence = lines.filter((l) => l.invoice_id === inv.id).reduce((sum, l) => sum + pence(l.amount), 0);
+    check(linePence === pence(inv.subtotal), `${inv.invoice_number}: subtotal £${inv.subtotal} equals its lines (£${(linePence / 100).toFixed(2)})`);
+    const vatPence = Math.round((pence(inv.subtotal) * Number(inv.vat_rate)) / 100);
+    check(vatPence === pence(inv.vat_amount), `${inv.invoice_number}: VAT is ${inv.vat_rate}% of the subtotal`);
+    check(pence(inv.subtotal) + pence(inv.vat_amount) === pence(inv.total), `${inv.invoice_number}: total = subtotal + VAT`);
+  }
+
+  // 2. amount_paid equals payments minus reversals.
+  const reversed = new Map(reversals.map((r) => [r.payment_id, pence(r.amount)]));
+  for (const inv of invoices) {
+    const net = payments
+      .filter((p) => p.invoice_id === inv.id)
+      .reduce((sum, p) => sum + pence(p.amount) - (reversed.get(p.id) ?? 0), 0);
+    check(net === pence(inv.amount_paid), `${inv.invoice_number}: amount paid £${inv.amount_paid} equals payments minus reversals`);
+    if (inv.status === "paid") check(net === pence(inv.total), `${inv.invoice_number}: paid invoices are paid in full`);
+  }
+
+  // 3. Every entry date is inside its timesheet's week, and totals match the entries.
+  const sheetById = new Map(timesheets.map((t) => [t.id, t]));
+  const addDays = (date: string, days: number) => {
+    const d = new Date(`${date}T00:00:00Z`);
+    d.setUTCDate(d.getUTCDate() + days);
+    return d.toISOString().slice(0, 10);
+  };
+  for (const e of entries) {
+    const sheet = sheetById.get(e.timesheet_id);
+    check(!!sheet, `entry ${e.id} belongs to a timesheet`);
+    if (sheet) check(e.work_date >= sheet.week_start && e.work_date <= addDays(sheet.week_start, 6), `entry ${e.work_date} is in the week of ${sheet.week_start}`);
+  }
+  for (const t of timesheets) {
+    const sum = entries.filter((e) => e.timesheet_id === t.id).reduce((s, e) => s + hundredths(e.hours), 0);
+    check(sum === hundredths(t.total_hours), `timesheet ${t.id}: total ${t.total_hours} h equals its entries`);
+  }
+
+  // 4. No entry is billed twice: each hours line equals exactly the entries linked to it, and
+  //    entries only point at lines on invoices that still count (not cancelled).
+  const lineById = new Map(lines.map((l) => [l.id, l]));
+  const invoiceById = new Map(invoices.map((i) => [i.id, i]));
+  for (const l of lines.filter((x) => x.line_type === "hours")) {
+    const linked = entries.filter((e) => e.invoice_line_id === l.id).reduce((s, e) => s + hundredths(e.hours), 0);
+    check(linked === hundredths(l.hours), `invoice line ${l.id}: ${l.hours} h equals the entries billed on it`);
+  }
+  for (const e of entries.filter((x) => x.invoice_line_id)) {
+    const line = lineById.get(e.invoice_line_id!);
+    check(!!line && invoiceById.get(line.invoice_id)?.status !== "cancelled", `entry ${e.id} is billed on a live invoice`);
+  }
+
+  console.log(`\nChecked ${invoices.length} invoices, ${payments.length} payments, ${timesheets.length} timesheets and ${entries.length} entries.`);
+  console.log(`${passes} checks passed, ${failures} failed.`);
+  if (failures > 0) process.exit(1);
+}
+
+main().catch((err) => {
+  console.error("Could not run the checks:", err instanceof Error ? err.message : err);
+  process.exit(1);
 });
-invoices.forEach((i) => {
-  notFuture(i.periodEnd, `invoice ${i.id} period end`);
-  notFuture(i.issuedDate, `invoice ${i.id} issued`);
-  notFuture(i.paidDate, `invoice ${i.id} paid`);
-});
-automationRuns.forEach((r) => notFuture(r.startedAt, `run ${r.id}`));
-activity.forEach((a) => notFuture(a.at, `activity ${a.id}`));
-
-// 6. The picture is believable: a few problems to act on
-const state: DataState = { staff, clients, timesheets, invoices, automations, runs: automationRuns, activity };
-const late = timesheets.filter((t) => t.weekStart === CURRENT_WEEK && t.status === "Late");
-check(late.length >= 2 && late.length <= 4, `2 to 4 late timesheets (found ${late.length})`);
-late.forEach((t) => check(daysLate(t) > 0, `late timesheet ${t.id} has missing days`));
-check(invoices.filter((i) => i.status === "Overdue").length === 1, "exactly 1 overdue invoice");
-const failing = failingAutomations(state).length;
-check(failing >= 1 && failing <= 2, `1 to 2 failing automations (found ${failing})`);
-check(underUtilised(state).length === 1, `1 under-utilised staff member (found ${underUtilised(state).length})`);
-check(activity.length === 25, "25 activity items");
-
-console.log(`\n${passes} checks passed, ${failures} failed.`);
-console.log(`Needs attention items: ${needsAttention(state).length}`);
-if (failures > 0) process.exit(1);

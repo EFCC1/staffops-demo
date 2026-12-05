@@ -9,8 +9,8 @@ Supabase project: `kljismcvfpjzavyomvcg`. Every database change is a numbered mi
 | # | Phase | Status |
 |---|---|---|
 | 1 | Database: enums, tables, triggers, functions, views, policies, grants, storage bucket, types, security advisor, RLS tests | Done, approved |
-| 2 | Logins, app shell and hosting | Done, awaiting review |
-| 3 | Demo data in the database | Not started |
+| 2 | Logins, app shell and hosting | Done, approved |
+| 3 | Demo data in the database | Done, awaiting review |
 | 4 | Staff, clients and placements | Not started |
 | 5 | Timesheets | Not started |
 | 6 | Payroll | Not started |
@@ -105,3 +105,27 @@ Copy written with `professional-website-copywriter` (COPY.md, "Live platform cop
 
 ### Still to do by hand
 See the Phase 2 summary in chat: Supabase URL settings, email link expiry, Netlify branch deploy and its environment variables, and running `create-manager` for the owner account.
+
+## Phase 3 log
+
+### Built
+- **`supabase/seed.sql`** (run once through the MCP on 05 Dec 2026, after `create-demo-users`): 18 staff, 8 clients, 17 placements with billing, 213 timesheets over 14 weeks (31 Aug to 30 Nov 2026) with 1,010 daily entries, 24 invoices (INV-2026-0121 to 0144) with 16 payments, and 5,819 automation runs (26 Oct to 04 Dec). It runs as one block, refuses to run on a database that already has staff or clients, and uses seeded random numbers so it gives the same data every time.
+- **Created through the app's own functions:** `create_placement`, `save_timesheet`, `submit_timesheet`, `approve_timesheet`, `reject_timesheet`, `generate_invoice`, `refresh_invoice` and `record_manual_payment` (approvals and payments as the demo manager). Timestamps were then moved back to when each step "happened".
+- **The picture on 04 Dec:** 196 approved timesheets, 11 submitted this week, 3 late (Ayesha Khan, Mariam Aslam, Hamza Qureshi), 2 drafts, 1 returned (Ayesha's week of 23 Nov, Wednesday typed as 12 hours). Pennine's October invoice is overdue; November invoices are sent and only Kestrel Digital has paid. Northgate Logistics is at risk after cutting Faisal Raza's hours. The latest "Overdue invoices" and "n8n run check" runs failed.
+- **Pages read the database:** `src/lib/dashboard-data.ts` loads everything in the manager layout (with the manager's session, so RLS applies) and shapes it for the existing pages. `src/data/` and `scripts/generate-data.ts` are deleted; nothing imports them.
+- **`npm run check-data`** now checks the database: invoice subtotal equals its lines, VAT and total add up, amount paid equals payments minus reversals, every entry date is inside its timesheet week, timesheet totals equal their entries, and every billed hours line equals exactly the entries linked to it (so no entry is billed twice). Result: 3,338 checks passed, 0 failed. Money is compared in whole pence.
+
+### Checks
+- `npm run lint`, `tsc --noEmit`, `npm run build`: no errors.
+- In the browser: the manager Overview shows 3 late, 1 overdue, 2 failing automations, Northgate at risk and Faisal under-utilised; Staff, Timesheets, Clients & Billing, Automations and Weekly Report all load from the database. The employee demo (Ayesha Khan) sees the returned timesheet, this week's overdue draft and her history.
+
+### Decisions made in Phase 3
+1. **The demo employee is Ayesha Khan.** Her staff record uses `demo.employee@staffops.demo` and is linked to the demo login, so the employee demo shows a returned timesheet and a late one.
+2. **Seeded emails were removed.** The functions queue real notifications (to the invented staff addresses and to every manager, including you). They describe past events, so the seed deletes everything it queued. No seeded email will ever be sent.
+3. **Two history guards were paused inside the seed only** (`timesheet_events_no_change`, `payments_no_change`) to move timestamps back, and switched on again at the end of the same block. Confirmed on afterwards.
+4. **"Sending" an invoice in the seed** sets its status, issue, due and sent dates directly, because the send step (PDF and email) is Phase 7.
+5. **No skills column.** The spec does not list one, so skills are no longer shown in the staff panel.
+6. **The pages keep their fixed demo clock (04 Dec 2026, 09:00)** and the seed is dated to match. Phase 10 moves the Overview to the real date.
+7. **Invoice "amount" on the existing pages is before VAT**, as the revenue and margin figures were. The database also stores VAT and the total; Phase 7 shows both.
+8. **Automation runs:** the seven automations from section 7 replace the old six. Email retries (every 30 minutes) and n8n run check (every 15 minutes) produce most of the 5,819 runs. The pages load the last 14 days of runs, with all-time totals counted in the database. Weekly-report runs start in Phase 9 and payroll runs in Phase 6, so the seed has none that claim to have made a report or payroll.
+9. **Buttons on the existing pages still change only what is on screen** (approve, remind, mark paid, run now, reset). Phases 4 to 8 replace each with a real server action.

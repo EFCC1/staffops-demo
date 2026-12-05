@@ -30,7 +30,7 @@ export interface Client {
   accountHealth: AccountHealth;
 }
 
-export type TimesheetStatus = "Approved" | "Submitted" | "Late" | "Draft";
+export type TimesheetStatus = "Approved" | "Submitted" | "Late" | "Draft" | "Rejected";
 
 export interface DayHours {
   mon: number;
@@ -79,6 +79,9 @@ export interface Automation {
   tool: AutomationTool;
   minutesSavedPerRun: number;
   enabled: boolean;
+  /** All-time finished and successful run counts (only the last 14 days of runs are loaded). */
+  totalRuns?: number;
+  successRuns?: number;
 }
 
 export type RunStatus = "Success" | "Failed" | "Running";

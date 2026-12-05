@@ -3,13 +3,6 @@
 import { createContext, useContext, useMemo, useReducer, useRef, type ReactNode } from "react";
 import { toast } from "sonner";
 import type { ActivityItem, AutomationRun } from "@/types";
-import { staff as seedStaff } from "@/data/staff";
-import { clients as seedClients } from "@/data/clients";
-import { timesheets as seedTimesheets } from "@/data/timesheets";
-import { invoices as seedInvoices } from "@/data/invoices";
-import { automations as seedAutomations } from "@/data/automations";
-import { automationRuns as seedRuns } from "@/data/automationRuns";
-import { activity as seedActivity } from "@/data/activity";
 import { CURRENT_WEEK, TODAY } from "./constants";
 import { clientName, staffName, type DataState } from "./metrics";
 import { plural } from "./format";
@@ -25,15 +18,10 @@ interface UiState {
 
 type State = DataState & UiState;
 
-function initialState(): State {
+/** The data loaded from the database by the manager layout, plus the page's own UI state. */
+function initialState(data: DataState): State {
   return {
-    staff: seedStaff,
-    clients: seedClients,
-    timesheets: seedTimesheets,
-    invoices: seedInvoices,
-    automations: seedAutomations,
-    runs: seedRuns,
-    activity: seedActivity,
+    ...data,
     clock: 0,
     remindedTimesheetIds: [],
     selectedWeek: CURRENT_WEEK,
@@ -52,7 +40,7 @@ type Action =
   | { type: "selectWeek"; week: string }
   | { type: "openStaff"; id: string | null }
   | { type: "openClient"; id: string | null }
-  | { type: "reset" };
+  | { type: "reset"; data: DataState };
 
 /** Demo time: TODAY plus a minute per action. Never the real clock. */
 function demoNow(clock: number): string {
@@ -137,18 +125,19 @@ function reducer(state: State, action: Action): State {
     case "openClient":
       return { ...state, openClientId: action.id, openStaffId: null };
     case "reset":
-      return initialState();
+      return initialState(action.data);
   }
 }
 
 /** What a successful manual run reports, per workflow. */
 const RUN_MESSAGES: Record<string, string> = {
-  "au-01": "Sent reminders for missing hours",
-  "au-02": "Checked this week's timesheets and escalated late ones",
-  "au-03": "Sent 8 client reports",
-  "au-04": "Invoice drafts are up to date",
-  "au-05": "Onboarding checklists are up to date",
-  "au-06": "Sent reminders for overdue invoices",
+  "timesheet-reminders": "No missing timesheets",
+  "email-retries": "No failed emails to resend",
+  "invoice-overdue": "Checked overdue invoices",
+  "generate-invoices": "No billing periods ended",
+  "generate-payroll": "No pay periods ended",
+  "weekly-report": "Weekly report is up to date",
+  "n8n-sync": "Checked 100 n8n executions, no missed failures",
 };
 
 interface StoreValue {
@@ -166,8 +155,8 @@ interface StoreValue {
 
 const StoreContext = createContext<StoreValue | null>(null);
 
-export function StoreProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, undefined, initialState);
+export function StoreProvider({ children, data }: { children: ReactNode; data: DataState }) {
+  const [state, dispatch] = useReducer(reducer, data, initialState);
   const runCounter = useRef(0);
 
   const value = useMemo<StoreValue>(() => {
@@ -225,11 +214,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       openStaff: (id: string | null) => dispatch({ type: "openStaff", id }),
       openClient: (id: string | null) => dispatch({ type: "openClient", id }),
       resetDemo: () => {
-        dispatch({ type: "reset" });
+        dispatch({ type: "reset", data });
         toast("Demo data reset");
       },
     };
-  }, [state]);
+  }, [state, data]);
 
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

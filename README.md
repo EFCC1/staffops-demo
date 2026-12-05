@@ -53,8 +53,7 @@ npm run build                     # production build (what Netlify runs)
 npm run create-demo-users         # create the two demo accounts (needs Supabase keys in .env.local)
 npm run create-manager -- you@example.com "Your Name"   # create a manager and print a set-password link
 npm run lint                      # check the code
-npx tsx scripts/check-data.ts     # check the sample data adds up
-npx tsx scripts/generate-data.ts  # regenerate the sample data (same output every time)
+npm run check-data                # check the money and hours in the database add up
 ```
 
 ## Project structure
@@ -63,7 +62,7 @@ npx tsx scripts/generate-data.ts  # regenerate the sample data (same output ever
 scripts/            data generator and data checks
 src/app/            one folder per page, each with a loading skeleton
 src/components/     page views, shell (sidebar, top bar), detail sheets, shared pieces
-src/data/           sample staff, clients, timesheets, invoices, automations, activity
+supabase/seed.sql   the demo staff, clients, timesheets, invoices and automation runs, written into the database
 src/lib/            constants, date helpers, formatters, metrics, report template, store
 ```
 

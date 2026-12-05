@@ -69,15 +69,17 @@ export function StaffSheet() {
               />
             </SheetSection>
 
-            <SheetSection title="Skills">
-              <ul className="flex flex-wrap gap-1.5">
-                {person.skills.map((skill) => (
-                  <li key={skill} className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
-                    {skill}
-                  </li>
-                ))}
-              </ul>
-            </SheetSection>
+            {person.skills.length > 0 && (
+              <SheetSection title="Skills">
+                <ul className="flex flex-wrap gap-1.5">
+                  {person.skills.map((skill) => (
+                    <li key={skill} className="rounded-md bg-muted px-2 py-1 text-xs font-medium">
+                      {skill}
+                    </li>
+                  ))}
+                </ul>
+              </SheetSection>
+            )}
 
             <SheetSection title="Hours, last 6 weeks">
               {person.clientId ? (

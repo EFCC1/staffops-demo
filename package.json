@@ -7,7 +7,8 @@
     "build": "next build",
     "lint": "eslint",
     "create-manager": "tsx --env-file=.env.local scripts/create-manager.ts",
-    "create-demo-users": "tsx --env-file=.env.local scripts/create-demo-users.ts"
+    "create-demo-users": "tsx --env-file=.env.local scripts/create-demo-users.ts",
+    "check-data": "tsx --env-file=.env.local scripts/check-data.ts"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

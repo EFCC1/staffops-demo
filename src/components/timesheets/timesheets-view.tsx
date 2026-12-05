@@ -18,8 +18,8 @@ import { formatDayMonth, formatNumber, formatTime, formatWeekLabel, plural } fro
 import { cn } from "@/lib/utils";
 import type { TimesheetStatus } from "@/types";
 
-const STATUSES: TimesheetStatus[] = ["Approved", "Submitted", "Late", "Draft"];
-const STATUS_ORDER: Record<TimesheetStatus, number> = { Late: 0, Draft: 1, Submitted: 2, Approved: 3 };
+const STATUSES: TimesheetStatus[] = ["Approved", "Submitted", "Late", "Draft", "Rejected"];
+const STATUS_ORDER: Record<TimesheetStatus, number> = { Late: 0, Rejected: 1, Draft: 2, Submitted: 3, Approved: 4 };
 
 export function TimesheetsView() {
   const { state, approveTimesheets, sendReminder, openStaff } = useStore();

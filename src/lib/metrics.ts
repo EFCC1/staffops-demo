@@ -107,6 +107,7 @@ export function timesheetCounts(timesheets: Timesheet[], week: string) {
     Submitted: rows.filter((t) => t.status === "Submitted").length,
     Late: rows.filter((t) => t.status === "Late").length,
     Draft: rows.filter((t) => t.status === "Draft").length,
+    Rejected: rows.filter((t) => t.status === "Rejected").length,
     total: rows.length,
   };
 }
@@ -308,10 +309,11 @@ export function latestRun(runs: AutomationRun[], automationId: string): Automati
 export function automationStats(state: DataState, automationId: string) {
   const automation = state.automations.find((a) => a.id === automationId);
   const runs = runsForAutomation(state.runs, automationId).filter((r) => r.status !== "Running");
-  const success = runs.filter((r) => r.status === "Success").length;
+  const total = automation?.totalRuns ?? runs.length;
+  const success = automation?.successRuns ?? runs.filter((r) => r.status === "Success").length;
   return {
-    total: runs.length,
-    successRate: runs.length ? success / runs.length : 0,
+    total,
+    successRate: total ? success / total : 0,
     hoursSaved: round1((success * (automation?.minutesSavedPerRun ?? 0)) / 60),
   };
 }
