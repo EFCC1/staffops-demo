@@ -5,17 +5,18 @@ import { usePathname } from "next/navigation";
 import { Menu } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet";
-import { Toaster } from "@/components/ui/sonner";
 import { StaffSheet } from "@/components/sheets/staff-sheet";
 import { ClientSheet } from "@/components/sheets/client-sheet";
 import { Brand, SidebarFooter, SidebarNav } from "./sidebar-nav";
 import { DemoBanner } from "./demo-banner";
 import { GlobalSearch } from "./global-search";
-import { UserMenu } from "./user-menu";
+import { UserMenu, type ShellUser } from "./user-menu";
 import { WeekSelect } from "./week-select";
 import { navItemFor } from "./nav";
+import { useStore } from "@/lib/store";
 
-export function AppShell({ children }: { children: ReactNode }) {
+export function AppShell({ children, user, bell }: { children: ReactNode; user: ShellUser; bell: ReactNode }) {
+  const { resetDemo } = useStore();
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const item = navItemFor(pathname);
@@ -60,7 +61,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   <WeekSelect />
                 </div>
               )}
-              <UserMenu />
+              {bell}
+              <UserMenu user={user} onResetDemo={resetDemo} />
             </div>
           </div>
           <div className="flex gap-2 px-4 pb-3 md:hidden">
@@ -79,7 +81,6 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       <StaffSheet />
       <ClientSheet />
-      <Toaster position="bottom-right" />
     </div>
   );
 }

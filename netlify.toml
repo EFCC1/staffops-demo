@@ -1,9 +1,7 @@
-# Netlify settings: build the static export and publish the "out" folder.
+# Netlify settings: Netlify detects Next.js and runs it with its Next.js runtime
+# (pages, server actions and route handlers). Environment variables are set in the Netlify UI.
 [build]
   command = "npm run build"
-  publish = "out"
 
 [build.environment]
   NODE_VERSION = "22"
-  # Static export: serve the plain files in "out" without Netlify's Next.js runtime.
-  NETLIFY_NEXT_PLUGIN_SKIP = "true"

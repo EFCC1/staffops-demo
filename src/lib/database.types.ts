@@ -1537,6 +1537,7 @@ export type Database = {
         | "payment_received"
         | "escalation"
         | "report_ready"
+        | "password_reset"
       pay_frequency: "weekly" | "biweekly" | "monthly"
       pay_type: "hourly" | "fixed"
       payment_method: "card" | "bank_transfer" | "other"
@@ -1724,6 +1725,7 @@ export const Constants = {
         "payment_received",
         "escalation",
         "report_ready",
+        "password_reset",
       ],
       pay_frequency: ["weekly", "biweekly", "monthly"],
       pay_type: ["hourly", "fixed"],

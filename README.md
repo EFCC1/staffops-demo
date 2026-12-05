@@ -32,8 +32,8 @@ Actions (approve, remind, mark paid, run, retry) update the whole dashboard stra
 - [Tailwind CSS](https://tailwindcss.com) v4
 - [shadcn/ui](https://ui.shadcn.com) components, with charts built on [Recharts](https://recharts.org)
 - [Lucide](https://lucide.dev) icons
-- No database, login, API keys or backend. Everything runs from local sample data.
-- Built as a static export (`output: "export"`) and hosted on Netlify. Settings are in `netlify.toml`.
+- [Supabase](https://supabase.com) for the database, sign-in and file storage (the `live-platform` branch; see `PLAN-LIVE.md`).
+- Hosted on Netlify with its Next.js runtime. Settings are in `netlify.toml`; keys go in `.env.local` (see `.env.example`).
 
 ## Run it locally
 
@@ -49,7 +49,9 @@ Then open http://localhost:3000.
 Other commands:
 
 ```bash
-npm run build                     # static build into the out/ folder (what Netlify publishes)
+npm run build                     # production build (what Netlify runs)
+npm run create-demo-users         # create the two demo accounts (needs Supabase keys in .env.local)
+npm run create-manager -- you@example.com "Your Name"   # create a manager and print a set-password link
 npm run lint                      # check the code
 npx tsx scripts/check-data.ts     # check the sample data adds up
 npx tsx scripts/generate-data.ts  # regenerate the sample data (same output every time)

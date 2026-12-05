@@ -16,6 +16,8 @@ const STATUS_TONES: Record<string, Tone> = {
   Submitted: "info",
   Late: "bad",
   Draft: "warn",
+  Rejected: "bad",
+  "Not started": "neutral",
   // Invoices
   Paid: "good",
   Sent: "neutral",

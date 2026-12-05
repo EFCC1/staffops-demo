@@ -6,9 +6,9 @@ import { LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { NAV_ITEMS } from "./nav";
 
-export function Brand() {
+export function Brand({ href = "/" }: { href?: string }) {
   return (
-    <Link href="/" className="flex items-center gap-2.5 rounded-lg px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+    <Link href={href} className="flex items-center gap-2.5 rounded-lg px-2 py-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
       <span className="grid size-8 place-items-center rounded-lg bg-primary text-primary-foreground">
         <LayoutDashboard className="size-4" aria-hidden />
       </span>

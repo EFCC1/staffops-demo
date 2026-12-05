@@ -85,3 +85,100 @@ Written with the `professional-website-copywriter` skill, adapted for an interna
 
 ## Not found
 - "This page does not exist" / "The link may be out of date. Everything in the demo is reachable from the sidebar." Button: "Go to Overview"
+
+---
+
+# Live platform copy (Phase 2: sign-in, employee home, notifications)
+
+Written with the `professional-website-copywriter` skill. The reader, voice and rules above still apply. Research basis: the audience and voice work recorded at the top of this file; these screens make no marketing claims, so no new market research was needed.
+
+**New reader: the employee** (a remote developer, bookkeeper, accountant or virtual assistant). Their questions: What do I need to fill in? By when? Was my last timesheet approved, or do I need to fix something?
+**Rules for this section:** say what happens and what to do next; error messages name the field and the fix; never reveal whether an email address has an account; times are UK time, written "Fri 04 Dec, 17:00".
+
+## Sign in (`/login`, title "Sign in")
+- Heading: "Sign in to StaffOps"
+- Sub-text: "Use the email address you were invited with."
+- Labels: "Email", "Password". Link: "Forgot password?"
+- Button: "Sign in" (pending: "Signing in…")
+- Errors:
+  - "Enter your email address."
+  - "Enter an email address in the format name@company.co.uk."
+  - "Enter your password."
+  - "That email and password do not match. Check them and try again, or reset your password."
+  - "Too many attempts. Wait a few minutes, then try again."
+  - "Open the invite link in your email to finish setting up your account." (account not confirmed yet)
+  - "Something went wrong on our side. Try again in a minute."
+- Notices at the top of the form:
+  - Signed out: "You have signed out."
+  - Expired or used link: "That link has expired or has already been used. Reset your password below, or ask your manager to send a new invite."
+- Demo panel heading: "Viewing the demo"
+- Demo panel text: "Sign in to a demo account with sample data. Nothing you do affects a real business."
+- Buttons and their helper lines:
+  - "View demo as manager": "Approve timesheets, send invoices and run payroll."
+  - "View demo as employee": "Fill in and submit a weekly timesheet."
+- Demo not ready: "The demo accounts are not set up yet. Sign in with your own account."
+
+## Reset password (`/forgot-password`, title "Reset your password")
+- Heading: "Reset your password"
+- Sub-text: "Enter the email address you sign in with. We will email you a link to choose a new password."
+- Button: "Send reset link" (pending: "Sending…")
+- Confirmation heading: "Check your email"
+- Confirmation text: "If {email} has a StaffOps account, a reset link is on its way. The link works once and expires in 24 hours."
+- Link: "Back to sign in"
+
+## Choose a password (`/auth/set-password`, title "Choose a password")
+- Heading: "Choose a password"
+- Sub-text: "You are signed in as {email}. Choose the password you will use from now on."
+- Labels: "New password" (hint: "At least 10 characters."), "Confirm password"
+- Button: "Save password" (pending: "Saving…")
+- Errors:
+  - "Use at least 10 characters."
+  - "The two passwords do not match."
+  - "Choose a password you have not used for this account before."
+  - "Choose a stronger password: a longer mix of words works well."
+  - "Something went wrong on our side. Try again in a minute."
+- Without a valid link: heading "This link has expired", text "Open the link in your email again, or request a new one.", button "Request a new link"
+
+## Employee home (`/me`, title "My work")
+- Greeting: "Hello, {first name}"
+- Status line (written from the data, the employee's equivalent of the Overview status line):
+  - Something due: "Week commencing {date}. Your timesheet is due by {Fri 04 Dec, 17:00}." (plural: "{n} timesheets are due by …")
+  - Something returned: "{n} timesheet was returned to you. Fix it and submit it again." (plural: "{n} timesheets were returned …")
+  - All in: "Week commencing {date}. Your timesheets for this week are submitted."
+  - On leave: "You are on leave, so no timesheet is due this week."
+- Section "This week" (sub-text: "One timesheet for each client you work with. Due {Fri 04 Dec, 17:00}.")
+  - Card: "{client}", "{role}, {city}", status, "{n} hours logged" ("No hours logged yet")
+  - Status labels: "Not started", "Draft", "Submitted", "Approved", "Rejected"
+  - Rejected detail: "Reason: {reason}"
+  - Past the deadline and not submitted: "Due {Fri 04 Dec, 17:00}: overdue"
+- Section "History" (sub-text: "Your timesheets from earlier weeks.")
+  - Columns: Week, Client, Hours, Status, Submitted
+  - Empty: "No past timesheets yet. Each week's timesheet will appear here once the week is over."
+- Section "Notifications"
+  - Empty: "No notifications yet. Approvals, returned timesheets and reminders will appear here."
+- Not linked: heading "Your account is not linked to a staff record", text "Ask your manager to check that your staff record uses {email}."
+- No placements: heading "You are not placed with a client yet", text "When your manager places you with a client, your timesheet for that client will appear here."
+
+## Notification bell (top bar, every signed-in page)
+- Button label for screen readers: "Notifications, {n} unread" / "Notifications"
+- Panel heading: "Notifications"; action "Mark all as read" (toast: "All notifications marked as read")
+- Empty: "Nothing new. Approvals, reminders and alerts will appear here."
+- Time format: "04 Dec, 09:12"
+
+## User menu
+- Shows full name, role ("Manager" or "Employee") and email
+- Item: "Sign out"
+- Manager only, until Phase 3 replaces the sample data: "Reset demo data" (unchanged)
+
+## Emails (sent through the email module)
+- Password reset
+  - Subject: "Reset your StaffOps password"
+  - Body: "We received a request to reset the password for {email}. Choose a new password with the button below. The link works once and expires in 24 hours."
+  - Button: "Choose a new password"
+  - Footer: "If you did not ask for this, ignore this email. Your password stays the same."
+- Invite
+  - Subject: "{company} has invited you to StaffOps"
+  - Body: "Hello {first name}. {company} uses StaffOps to record your hours and approve your timesheets. Choose a password to sign in. The link works once and expires in 24 hours."
+  - Button: "Choose your password"
+  - Footer: "If you were not expecting this invite, ignore this email."
+- Sandbox notice at the top of every email in sandbox mode: "Intended for: {real recipient}. This copy was sent to the test inbox because StaffOps is in sandbox mode."
