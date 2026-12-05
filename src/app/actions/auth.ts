@@ -1,5 +1,6 @@
 "use server";
 
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { getCurrentUser, homeFor, safeNextPath } from "@/lib/auth";
@@ -111,8 +112,17 @@ export async function signInAsDemo(_prev: FormState | undefined, formData: FormD
 // ---------------------------------------------------------------------------------------------
 
 export async function signOut(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.auth.signOut();
+    if (error) throw error;
+  } catch {
+    // Supabase could not be reached: remove the sign-in cookies ourselves so sign out still works.
+    const store = await cookies();
+    for (const cookie of store.getAll()) {
+      if (cookie.name.startsWith("sb-")) store.delete(cookie.name);
+    }
+  }
   redirect("/login?signed_out=1");
 }
 

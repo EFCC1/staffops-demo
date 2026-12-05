@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState } from "react";
 import { LogOut, RotateCcw } from "lucide-react";
 import {
   DropdownMenu,
@@ -20,10 +20,12 @@ export interface ShellUser {
   role: "manager" | "employee";
 }
 
-const ROLE_LABEL = { manager: "Manager", employee: "Employee" } as const;
+const SIGN_OUT_FORM = "sign-out-form";
+
+const ROLE_LABEL ={ manager: "Manager", employee: "Employee" } as const;
 
 export function UserMenu({ user, onResetDemo }: { user: ShellUser; onResetDemo?: () => void }) {
-  const [pending, startTransition] = useTransition();
+  const [pending, setPending] = useState(false);
   const name = user.fullName.trim() || user.email;
 
   return (
@@ -50,19 +52,15 @@ export function UserMenu({ user, onResetDemo }: { user: ShellUser; onResetDemo?:
             Reset demo data
           </DropdownMenuItem>
         )}
-        <DropdownMenuItem
-          disabled={pending}
-          onSelect={(event) => {
-            event.preventDefault();
-            startTransition(async () => {
-              await signOut();
-            });
-          }}
-        >
-          <LogOut aria-hidden />
-          {pending ? "Signing out…" : "Sign out"}
+        {/* A real form submit: sign out works even if a browser extension breaks the page's scripts. */}
+        <DropdownMenuItem asChild disabled={pending} onSelect={(event) => event.preventDefault()}>
+          <button type="submit" form={SIGN_OUT_FORM} className="w-full">
+            <LogOut aria-hidden />
+            {pending ? "Signing out…" : "Sign out"}
+          </button>
         </DropdownMenuItem>
       </DropdownMenuContent>
+      <form id={SIGN_OUT_FORM} action={signOut} onSubmit={() => setPending(true)} hidden />
     </DropdownMenu>
   );
 }
